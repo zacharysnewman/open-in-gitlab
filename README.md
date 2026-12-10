@@ -7,8 +7,8 @@
 ## Features
 
 - **Quick Access:** Open any file in Gitlab directly from VS Code.
-- **Customizable Settings:** Configure the Gitlab base path to match your project's structure.
-- **Seamless Integration:** Integrates with the VS Code explorer context menu for easy access.
+- **Customizable Settings:** Point it at gitlab.com or any self-hosted Gitlab instance.
+- **Seamless Integration:** Works from the VS Code explorer context menu and the command palette.
 
 ## Installation
 
@@ -27,33 +27,39 @@ Or search for **"Open in Gitlab"** in your editor's Extensions panel.
    - Search for **Open in Gitlab** to find the extension's settings.
    - Set the following configuration options:
 
-     - **Base Path (`openInGitlab.basePath`):**
+     - **Instance URL (`openInGitlab.instanceUrl`):**
 
-       - The base path used in the Gitlab URL (e.g., "code.company.com/path").
+       - The URL of your Gitlab instance plus any group path (e.g., `https://gitlab.com/my-group` or `https://gitlab.mycompany.com/team`).
 
 2. **Using the Extension:**
 
-   - In the VS Code explorer, right-click on a file.
-   - Select **Open in Gitlab** from the context menu.
+   - In the VS Code explorer, right-click on a file and select **Open in Gitlab**, or
+   - Open a file in the editor and run **Open in Gitlab** from the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
    - The corresponding file will open in your default web browser via Gitlab.
 
 ## Configuration Options
 
 The extension can be customized through the following settings:
 
-### `openInGitlab.basePath`
+### `openInGitlab.instanceUrl`
 
 - **Type:** `string`
-- **Default:** "your-base-path"
-- **Description:** The base path in the Gitlab URL after the domain. This may include paths specific to your organization's Gitlab setup.
+- **Default:** `"https://gitlab.com"`
+- **Description:** The full URL of your Gitlab instance, including `https://` and any group or namespace path that comes before the repository name. Trailing slashes are ignored.
+
+### `openInGitlab.basePath` _(deprecated)_
+
+- **Type:** `string`
+- **Default:** `""`
+- **Description:** Replaced by `openInGitlab.instanceUrl`. If you set `basePath` in an earlier version and haven't set `instanceUrl`, its value is still used.
 
 ## Example Configuration
 
 You should configure the extension settings as follows:
 
-- **Base Path:**
+- **Instance URL:**
 
-  "https://code.company.com/path"
+  `https://code.company.com/path`
 
 With these settings, the extension constructs the Gitlab URL as:
 
@@ -65,7 +71,7 @@ https://code.company.com/path/<workspace-folder>/-/blob/<headBranchName>/<relati
 
 - **Incorrect URL Structure:**
 
-  - Double-check your `basePath` settings to ensure they match your organization's Gitlab URL structure.
+  - Double-check that `instanceUrl` includes `https://` and the group path, and matches your organization's Gitlab URL structure.
 
 ## License
 

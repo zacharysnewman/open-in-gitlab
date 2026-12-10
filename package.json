@@ -26,7 +26,7 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "node --test \"out/test/**/*.test.js\""
   },
   "activationEvents": [],
   "repository": {
@@ -58,10 +58,16 @@
       "type": "object",
       "title": "Open in Gitlab Configuration",
       "properties": {
+        "openInGitlab.instanceUrl": {
+          "type": "string",
+          "default": "https://gitlab.com",
+          "description": "The full URL of your Gitlab instance, plus any group path (e.g., 'https://gitlab.com/my-group' or 'https://gitlab.mycompany.com/team')."
+        },
         "openInGitlab.basePath": {
           "type": "string",
-          "default": "your-base-path",
-          "description": "The base path used in the Gitlab URL."
+          "default": "",
+          "deprecationMessage": "Use 'openInGitlab.instanceUrl' instead. This setting is only used when instanceUrl is not set.",
+          "description": "Deprecated: use openInGitlab.instanceUrl."
         }
       }
     }
