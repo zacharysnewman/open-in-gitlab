@@ -4,37 +4,47 @@ import * as path from "path";
 export function activate(context: vscode.ExtensionContext) {
   let disposable = vscode.commands.registerCommand(
     "openInGitlab.open",
-    (uri: vscode.Uri) => {
-      const filePath = uri.fsPath;
-      const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
+    (uri?: vscode.Uri) => {
+      // When run from the command palette no uri is passed: use the active editor.
+      const resolvedUri = uri ?? vscode.window.activeTextEditor?.document.uri;
+
+      if (!resolvedUri) {
+        vscode.window.showErrorMessage(
+          "Open in Gitlab: No file is currently open."
+        );
+        return;
+      }
+
+      const workspaceFolder = vscode.workspace.getWorkspaceFolder(resolvedUri);
 
       if (!workspaceFolder) {
         vscode.window.showErrorMessage("Workspace folder not found.");
         return;
       }
 
-      // Read settings from configuration
-      const config = vscode.workspace.getConfiguration("openInGitlab");
-      const basePath = config.get<string>("basePath", "your-base-path");
+      const instanceUrl = getInstanceUrl();
+
+      if (!instanceUrl) {
+        vscode.window.showErrorMessage(
+          "Open in Gitlab: instanceUrl is not configured. Please set it in your settings."
+        );
+        return;
+      }
 
       // Extract repository name from workspace folder
       const repoName = workspaceFolder.name;
-      const branch = getRepoHeadName(uri);
+      const branch = getRepoHeadName(resolvedUri);
 
-      // Get the file path relative to the repository root
-      const relativeFilePath = path.relative(
-        workspaceFolder.uri.fsPath,
-        filePath
-      );
+      // Get the file path relative to the repository root, using URL separators
+      const relativeFilePath = path
+        .relative(workspaceFolder.uri.fsPath, resolvedUri.fsPath)
+        .split(path.sep)
+        .join("/");
 
       // Construct the Gitlab URL
-      const gitlabUrl = path.join(
-        basePath,
-        repoName,
-        "/-/blob/",
-        branch,
-        relativeFilePath
-      );
+      const gitlabUrl = [instanceUrl, repoName, "-/blob", branch, relativeFilePath]
+        .filter(Boolean)
+        .join("/");
 
       console.log("GitLab URL:", gitlabUrl);
 
@@ -42,6 +52,29 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
   context.subscriptions.push(disposable);
+}
+
+/**
+ * Reads `instanceUrl`, falling back to the deprecated `basePath` setting when
+ * only that one has been set, and strips any trailing slashes.
+ */
+function getInstanceUrl(): string {
+  const config = vscode.workspace.getConfiguration("openInGitlab");
+  const isSet = (key: string) => {
+    const i = config.inspect<string>(key);
+    return (
+      i?.globalValue !== undefined ||
+      i?.workspaceValue !== undefined ||
+      i?.workspaceFolderValue !== undefined
+    );
+  };
+
+  const url =
+    !isSet("instanceUrl") && isSet("basePath")
+      ? config.get<string>("basePath", "")
+      : config.get<string>("instanceUrl", "https://gitlab.com");
+
+  return url.trim().replace(/\/+$/, "");
 }
 
 function getRepoHeadName(workspaceUri: vscode.Uri): string {
